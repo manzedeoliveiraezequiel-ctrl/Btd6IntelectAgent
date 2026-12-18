@@ -1,0 +1,49 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Descompactar auto-agent-zip-v.6.zip
+        run: |
+          if [ -f "auto-agent-zip-v.6.zip" ]; then
+            unzip -o "auto-agent-zip-v.6.zip"
+          else
+            ZIP_FILE=$(ls -t auto-agent-zip*.zip 2>/dev/null | head -n 1)
+            echo "Usando: $ZIP_FILE"
+            unzip -o "$ZIP_FILE"
+          fi
+
+      - name: Rodar Testes
+        working-directory: BTD6GridStarAgent
+        run: gradle testDebugUnitTest --no-daemon
+
+      - name: Compilar APK
+        working-directory: BTD6GridStarAgent
+        run: gradle assembleDebug --no-daemon
+
+      - name: Enviar APK gerado
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: BTD6GridStarAgent/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          
